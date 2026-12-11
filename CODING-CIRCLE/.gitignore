@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.gguf
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+core/*.bak*
+tests/generated_test.py
+workspace/
+backups/
+data/
+model/
