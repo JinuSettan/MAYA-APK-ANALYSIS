@@ -1,0 +1,1 @@
+models/ABCD_CubeXnano1.0-0.5b_v1.gguf filter=lfs diff=lfs merge=lfs -text

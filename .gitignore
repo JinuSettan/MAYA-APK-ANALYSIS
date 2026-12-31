@@ -3,3 +3,5 @@
 __pycache__/
 *.pyc
 *.pyo
+
+!models/ABCD_CubeXnano1.0-0.5b_v1.gguf
