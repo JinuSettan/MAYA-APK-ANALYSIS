@@ -1,0 +1,56 @@
+<resources>
+    <string name="app_name">CubeX AI</string>
+    <string name="brand_company">CubeX Labs Inc.</string>
+    <string name="brand_edition">2026 EDITION</string>
+    <string name="brand_tagline">Modular spatial intelligence on Android.</string>
+
+    <!-- Navigation -->
+    <string name="nav_chat">CubeX Chat</string>
+    <string name="nav_history">Chat History</string>
+    <string name="nav_models">Model Manager</string>
+    <string name="nav_settings">AI Settings</string>
+    <string name="nav_appearance">Appearance</string>
+    <string name="nav_about">About CubeX</string>
+    <string name="nav_developer">Developer Info</string>
+
+    <!-- Chat Screen -->
+    <string name="action_new_chat">New Chat</string>
+    <string name="action_open_menu">Open navigation menu</string>
+    <string name="action_navigate_back">Navigate back</string>
+    <string name="action_attach_file">Attach image or file</string>
+    <string name="action_voice_input">Voice input</string>
+    <string name="action_send_message">Send message</string>
+    <string name="action_stop_streaming">Stop response</string>
+    <string name="action_copy_message">Copy message</string>
+    <string name="action_regenerate">Regenerate response</string>
+    <string name="composer_placeholder">Message CubeX AI…</string>
+    <string name="composer_preview_notice">Preview Stream · No live model connected</string>
+    <string name="chat_empty_title">Meet CubeX AI</string>
+    <string name="chat_empty_subtitle">Stationary until CubeX AI generates a response. Send a prompt to watch it come alive.</string>
+    <string name="badge_preview_stream">Preview Stream</string>
+    <string name="badge_placeholder">Placeholder</string>
+    <string name="badge_not_connected">Not Connected</string>
+    <string name="badge_active_preview">Preview Mode</string>
+    <string name="voice_unavailable">Voice recognition service is unavailable on this device.</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+
+    <!-- History -->
+    <string name="history_search_hint">Search conversations…</string>
+    <string name="history_empty_title">No conversations yet</string>
+    <string name="history_empty_subtitle">Your local CubeX threads will appear here automatically.</string>
+    <string name="history_clear_all">Clear All</string>
+
+    <!-- Model Manager -->
+    <string name="models_subtitle">Clean engine interfaces ready for local GGUF, FANG Engine, and external providers.</string>
+    <string name="models_honest_banner">Integration placeholders only. Unavailable local and external engines are not connected.</string>
+
+    <!-- Settings -->
+    <string name="settings_reset_defaults">Reset Defaults</string>
+    <string name="settings_saved">Settings updated</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_cube_loader">Interactive 3D CubeX Rubik\'s Cube animation</string>
+    <string name="cd_about_hero">CubeX Labs sapphire glass cube prism</string>
+    <string name="cd_dev_crest">CubeX Labs titanium geometric emblem</string>
+    <string name="cd_official_logo">CubeX AI official crystal logo</string>
+</resources>

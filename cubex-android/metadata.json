@@ -1,0 +1,6 @@
+{
+  "name": "CubeX AI",
+  "description": "Futuristic Liquid Glass Android AI assistant by CubeX Labs Inc. featuring an interactive 3D Rubik's Cube loader, local history, and modular engine interfaces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
