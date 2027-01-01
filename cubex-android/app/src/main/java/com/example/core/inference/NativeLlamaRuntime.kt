@@ -1,10 +1,8 @@
 package com.example.core.inference
 
 /**
- * Minimal JNI handshake for the bundled llama.cpp native library.
- *
- * This confirms the native library is packaged and callable. It does not yet load
- * GGUF weights or generate tokens; those are implemented in the next integration step.
+ * JNI facade for the bundled llama.cpp b4510 runtime.
+ * The GGUF weights remain in app-private storage and are never bundled in the APK.
  */
 object NativeLlamaRuntime {
     init {
@@ -12,6 +10,9 @@ object NativeLlamaRuntime {
     }
 
     external fun nativeRuntimeInfo(): String
+    external fun nativeLoadModel(path: String, contextSize: Int, threads: Int): String
+    external fun nativeGenerate(prompt: String, temperature: Float, maxTokens: Int): String
+    external fun nativeRelease()
 
     fun isAvailable(): Boolean = runCatching {
         nativeRuntimeInfo().isNotBlank()
