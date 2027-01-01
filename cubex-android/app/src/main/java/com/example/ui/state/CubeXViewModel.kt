@@ -23,6 +23,8 @@ import com.example.ui.components.CubeLoaderState
 import com.example.ui.theme.AccentPreset
 import com.example.ui.theme.AppearanceMode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +39,16 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+data class ModelInstallState(
+    val progress: Float = 0f,
+    val message: String = "Not installed",
+    val busy: Boolean = false,
+    val ready: Boolean = false,
+)
 
 data class StagedAttachment(
     val uriString: String,
@@ -49,7 +61,11 @@ class CubeXViewModel(application: Application) : AndroidViewModel(application) {
     private val database = CubeXDatabase.getInstance(application)
     private val repository = ConversationRepository(database.chatDao())
     private val settingsStore = SettingsDataStore(application)
-    private val engineRouter = InferenceEngineRouter()
+    private val modelFile = File(application.filesDir, "models/ABCD_CubeXnano1.0-0.5b_v1.gguf")
+    private val ggufEngine = com.example.core.inference.LocalGgufEngineAdapter {
+        modelFile.takeIf { it.exists() && it.length() > 400L * 1024L * 1024L }?.absolutePath
+    }
+    private val engineRouter = InferenceEngineRouter(gguf = ggufEngine)
     private val previewSimulator = PreviewStreamSimulator()
 
     private val _activeConversationId = MutableStateFlow<String?>(null)
@@ -73,6 +89,13 @@ class CubeXViewModel(application: Application) : AndroidViewModel(application) {
     val historySearchQuery: StateFlow<String> = _historySearchQuery.asStateFlow()
 
     private val _toastEvent = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    private val _modelInstallState = MutableStateFlow(
+        ModelInstallState(
+            progress = if (modelFile.exists() && modelFile.length() > 400L * 1024L * 1024L) 1f else 0f,
+            message = if (modelFile.exists() && modelFile.length() > 400L * 1024L * 1024L) "Model downloaded · tap to load" else "Not installed",
+        ),
+    )
+    val modelInstallState: StateFlow<ModelInstallState> = _modelInstallState.asStateFlow()
     val toastEvent: SharedFlow<String> = _toastEvent.asSharedFlow()
 
     private var activeStreamJob: Job? = null
@@ -161,6 +184,67 @@ class CubeXViewModel(application: Application) : AndroidViewModel(application) {
         _ephemeralMessages.value = emptyList()
         _activeConversationId.value = conversationId
         _cubeState.value = CubeLoaderState.IDLE
+    }
+
+    fun installCubeXModel() {
+        if (_modelInstallState.value.busy) return
+        viewModelScope.launch {
+            _modelInstallState.value = _modelInstallState.value.copy(busy = true, message = "Preparing CubeX Nano…")
+            try {
+                withContext(Dispatchers.IO) {
+                    modelFile.parentFile?.mkdirs()
+                    if (!modelFile.exists() || modelFile.length() <= 400L * 1024L * 1024L) {
+                        val tempFile = File(modelFile.parentFile, modelFile.name + ".download")
+                        tempFile.delete()
+                        val connection = (URL("https://media.githubusercontent.com/media/JinuSettan/MAYA-APK-ANALYSIS/main/models/ABCD_CubeXnano1.0-0.5b_v1.gguf").openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 20000
+                            readTimeout = 60000
+                            instanceFollowRedirects = true
+                        }
+                        try {
+                            connection.connect()
+                            check(connection.responseCode in 200..299) { "Model download failed: HTTP ${connection.responseCode}" }
+                            val total = connection.contentLengthLong.takeIf { it > 0L } ?: 469L * 1024L * 1024L
+                            connection.inputStream.use { input ->
+                                tempFile.outputStream().buffered(1024 * 1024).use { output ->
+                                    val buffer = ByteArray(1024 * 1024)
+                                    var copied = 0L
+                                    while (true) {
+                                        val count = input.read(buffer)
+                                        if (count < 0) break
+                                        output.write(buffer, 0, count)
+                                        copied += count
+                                        _modelInstallState.value = ModelInstallState(
+                                            progress = (copied.toFloat() / total).coerceIn(0f, 0.99f),
+                                            message = "Downloading CubeX Nano · ${copied / (1024 * 1024)} / ${total / (1024 * 1024)} MiB",
+                                            busy = true,
+                                        )
+                                    }
+                                }
+                            }
+                        } finally {
+                            connection.disconnect()
+                        }
+                        check(tempFile.length() > 400L * 1024L * 1024L) { "Downloaded model is incomplete. Please retry." }
+                        if (modelFile.exists()) modelFile.delete()
+                        check(tempFile.renameTo(modelFile)) { "Could not install model into app storage." }
+                    }
+                }
+                _modelInstallState.value = ModelInstallState(1f, "Loading model into memory…", busy = true)
+                val loaded = ggufEngine.loadModel(ModelRegistry.findById("cubex-nano-0.5b-gguf"))
+                check(loaded.isSuccess) { loaded.exceptionOrNull()?.message ?: "Model loading failed" }
+                settingsStore.update { it.copy(selectedModelId = "cubex-nano-0.5b-gguf", previewSimulatorEnabled = false) }
+                _modelInstallState.value = ModelInstallState(1f, "CubeX Nano is ready · offline", ready = true)
+                _toastEvent.tryEmit("CubeX Nano installed and loaded")
+            } catch (error: Exception) {
+                _modelInstallState.value = ModelInstallState(
+                    progress = if (modelFile.exists()) 1f else 0f,
+                    message = error.message ?: "CubeX Nano installation failed",
+                    ready = false,
+                )
+                _toastEvent.tryEmit(error.message ?: "CubeX Nano installation failed")
+            }
+        }
     }
 
     fun selectModel(modelId: String) {
