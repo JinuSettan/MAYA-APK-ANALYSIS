@@ -1,5 +1,23 @@
 package com.example.ui.components
 
+import android.content.Intent
+import android.speech.tts.TextToSpeech
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,26 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
-import com.example.R
-import com.example.core.database.MessageEntity
-import com.example.ui.state.StagedAttachment
-import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.LocalLiquidGlass
-
+import androidx.compose.ui.@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatMessageBubble(
     message: MessageEntity,
@@ -71,137 +70,157 @@ fun ChatMessageBubble(
     modifier: Modifier = Modifier,
 ) {
     val glass = LocalLiquidGlass.current
+    val context = LocalContext.current
     val isUser = message.role == "user"
+    var showCubeAfterReply by remember(message.id) { mutableStateOf(false) }
+    var showMore by remember(message.id) { mutableStateOf(false) }
+    var showReactions by remember(message.id) { mutableStateOf(false) }
+    var selectedReaction by remember(message.id) { mutableStateOf<String?>(null) }
+    var vote by remember(message.id) { mutableStateOf<String?>(null) }
+    var pinned by remember(message.id) { mutableStateOf(false) }
+    var tts by remember(message.id) { mutableStateOf<TextToSpeech?>(null) }
+
+    DisposableEffect(message.id) {
+        val engine = TextToSpeech(context) { }
+        tts = engine
+        onDispose {
+            engine.stop()
+            engine.shutdown()
+            tts = null
+        }
+    }
+    LaunchedEffect(isStreamingMessage, message.id) {
+        if (!isUser && !isStreamingMessage && message.content.isNotBlank()) {
+            showCubeAfterReply = true
+            kotlinx.coroutines.delay(2_000L)
+            showCubeAfterReply = false
+        }
+    }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
         horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
     ) {
-        if (!isUser) {
-            // Keep only the CubeX cube beside assistant replies; no preview/status banner.
+        if (!isUser && (isStreamingMessage || showCubeAfterReply)) {
+            CubeLoader(
+                size = 26.dp,
+                state = CubeLoaderState.GENERATING,
+                speedMultiplier = (cubeSpeed * 2.0f).coerceIn(1.7f, 2.0f),
+                interactive = false,
+            )
+        } else if (!isUser && !isStreamingMessage && message.content.isNotEmpty()) {
             Row(
+                modifier = Modifier.padding(start = 2.dp, bottom = 5.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { showMore = !showMore }
+                    .padding(horizontal = 3.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 2.dp, bottom = 5.dp),
             ) {
-                CubeLoader(
-                    size = 24.dp,
-                    state = when {
-                        isStreamingMessage -> CubeLoaderState.GENERATING
-                        message.status == "error" || message.status == "stopped" -> CubeLoaderState.ERROR
-                        message.status == "complete" -> CubeLoaderState.COMPLETED
-                        else -> CubeLoaderState.IDLE
-                    },
-                    speedMultiplier = (cubeSpeed * 1.7f).coerceIn(1.4f, 2.0f),
-                    interactive = false,
-                )
+                Text("□  More...", color = glass.textTertiary, style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.Rounded.ExpandMore, contentDescription = if (showMore) "Show less" else "Show more",
+                    tint = glass.textTertiary, modifier = Modifier.size(17.dp))
             }
         }
 
         val bubbleShape = if (isUser) {
             RoundedCornerShape(topStart = 22.dp, topEnd = 8.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
-        } else {
-            RoundedCornerShape(topStart = 8.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
-        }
+        } else RoundedCornerShape(topStart = 8.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
 
         Box(
-            modifier = Modifier
-                .widthIn(max = if (isUser) 330.dp else 760.dp)
-                .then(
-                    if (isUser) {
-                        Modifier
-                            .clip(bubbleShape)
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(
-                                        glass.userBubbleFill.copy(alpha = (glass.userBubbleFill.alpha + 0.10f).coerceAtMost(0.42f)),
-                                        glass.userBubbleFill,
-                                    ),
-                                ),
-                            )
-                            .border(
-                                width = 1.dp,
-                                brush = Brush.linearGradient(
-                                    colors = listOf(glass.userBubbleBorder, glass.refractionCyan.copy(alpha = 0.35f)),
-                                ),
-                                shape = bubbleShape,
-                            )
-                            .padding(horizontal = 15.dp, vertical = 12.dp)
-                    } else {
-                        // Assistant output is clean text on the chat background, not a card.
-                        Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
-                    },
-                ),
+            modifier = Modifier.widthIn(max = if (isUser) 330.dp else 760.dp).then(
+                if (isUser) Modifier.clip(bubbleShape)
+                    .background(Brush.linearGradient(listOf(glass.userBubbleFill.copy(alpha = 0.32f), glass.userBubbleFill)))
+                    .border(1.dp, Color(0xFF34363A), bubbleShape).padding(horizontal = 15.dp, vertical = 12.dp)
+                else Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
+            ),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (message.attachmentLabel != null) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(glass.accent.primary.copy(alpha = 0.16f))
-                            .border(0.6.dp, glass.accent.bright.copy(alpha = 0.30f), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Image,
-                            contentDescription = null,
-                            tint = glass.accent.bright,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = message.attachmentLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = glass.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text("📎  ${message.attachmentLabel}", color = glass.textSecondary,
+                        style = MaterialTheme.typography.labelMedium)
                 }
-
                 if (message.content.isEmpty() && isStreamingMessage) {
-                    Text(
-                        text = "Awaiting first token…",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = glass.textSecondary,
-                    )
+                    Text("Thinking…", color = glass.textSecondary)
                 } else {
                     val formatted = formatGlassMarkdown(
                         text = message.content + if (isStreamingMessage) " ▎" else "",
                         primaryColor = if (isUser) glass.textPrimary else Color(0xFF9EDFFF),
-                        accentColor = glass.accent.bright,
-                        codeBg = glass.accent.primary.copy(alpha = 0.16f),
+                        accentColor = Color(0xFF9EDFFF),
+                        codeBg = Color(0xFF202328),
                     )
                     Text(
                         text = formatted,
                         style = MaterialTheme.typography.bodyLarge,
                         color = if (isUser) glass.textPrimary else Color(0xFF9EDFFF),
+                        modifier = Modifier.combinedClickable(
+                            onClick = {},
+                            onDoubleClick = { if (!isUser && !isStreamingMessage) showReactions = !showReactions },
+                        ),
                     )
                 }
+                if (showReactions && !isUser && !isStreamingMessage) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf("❤️", "😂", "👍", "🤔", "🎉", "😮").forEach { emoji ->
+                            Text(emoji, modifier = Modifier.clickable {
+                                selectedReaction = if (selectedReaction == emoji) null else emoji
+                                showReactions = false
+                            }.padding(3.dp), style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
+                selectedReaction?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
 
                 if (!isUser && !isStreamingMessage && message.content.isNotEmpty()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start,
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
+                        IconButton(onClick = { onCopy(message.content) }) {
+                            Icon(Icons.Rounded.ContentCopy, "Copy", tint = glass.textSecondary, modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = {
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"; putExtra(Intent.EXTRA_TEXT, message.content)
+                            }
+                            context.startActivity(Intent.createChooser(send, "Share CubeX response"))
+                        }) {
+                            Icon(Icons.Rounded.Share, "Share", tint = glass.textSecondary, modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { tts?.speak(message.content, TextToSpeech.QUEUE_FLUSH, null, message.id) }) {
+                            Icon(Icons.Rounded.VolumeUp, "Read aloud", tint = glass.textSecondary, modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { vote = if (vote == "up") null else "up" }) {
+                            Icon(Icons.Rounded.ThumbUp, "Like", tint = if (vote == "up") Color(0xFF9EDFFF) else glass.textSecondary, modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { vote = if (vote == "down") null else "down" }) {
+                            Icon(Icons.Rounded.ThumbDown, "Dislike", tint = if (vote == "down") Color(0xFF9EDFFF) else glass.textSecondary, modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { onRegenerate(message) }) {
+                            Icon(Icons.Rounded.Refresh, "Regenerate", tint = glass.textSecondary, modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { pinned = !pinned }) {
+                            Icon(Icons.Rounded.PushPin, "Pin response", tint = if (pinned) Color(0xFF9EDFFF) else glass.textSecondary, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    if (showMore) {
                         Text(
-                            text = message.latencyMs?.takeIf { it > 0L }?.let { "${it}ms" }.orEmpty(),
+                            text = buildString {
+                                append("CubeX Nano · ")
+                                append(message.tokenEstimate)
+                                append(" tokens")
+                                message.latencyMs?.let { append(" · ${it}ms") }
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = glass.textTertiary,
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = { onCopy(message.content) },
-                                modifier = Modifier.testTag("copy_message_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ContentCopy,
-                                    contentDescription = stringResource(R.string.action_copy_message),
-                                    tint = glass.textSecondary,
-                                    modifier = Modifier.size(18.dp),
+                    }
+                }
+            }
+        }
+    }
+}
+difier = Modifier.size(18.dp),
                                 )
                             }
                             IconButton(
