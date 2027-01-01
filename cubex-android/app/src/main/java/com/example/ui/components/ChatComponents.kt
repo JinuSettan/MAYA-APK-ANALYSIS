@@ -239,6 +239,21 @@ difier = Modifier.size(18.dp),
                 }
             }
         }
+        if (isUser) {
+            val normalized = message.content.lowercase()
+            val aiReaction = when {
+                listOf("haha", "lol", "😂", "🤣", "joke", "funny").any { it in normalized } -> "😂"
+                listOf("love", "thanks", "thank you", "❤️", "miss you").any { it in normalized } -> "❤️"
+                message.content.trim().endsWith("?") -> "🤔"
+                else -> "👍"
+            }
+            Text(
+                text = aiReaction,
+                modifier = Modifier.padding(top = 3.dp, end = 7.dp),
+                style = MaterialTheme.typography.labelLarge,
+                color = glass.textSecondary,
+            )
+        }
     }
 }
 
