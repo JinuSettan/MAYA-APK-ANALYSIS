@@ -6,6 +6,7 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -145,6 +146,7 @@ fun ChatScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(androidx.compose.ui.graphics.Color.Black)
             .statusBarsPadding()
             .imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
