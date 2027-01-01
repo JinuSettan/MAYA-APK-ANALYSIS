@@ -100,6 +100,44 @@ class CubeXViewModel(application: Application) : AndroidViewModel(application) {
 
     private var activeStreamJob: Job? = null
 
+    init {
+        // Preview mode was persisted by earlier preview builds. Never silently start
+        // the production chat in mock mode after upgrading the app.
+        viewModelScope.launch {
+            settingsStore.update { it.copy(previewSimulatorEnabled = false) }
+            if (modelFile.exists() && modelFile.length() > 400L * 1024L * 1024L) {
+                _modelInstallState.value = ModelInstallState(
+                    progress = 1f,
+                    message = "Existing CubeX Nano model found · loading…",
+                    busy = true,
+                )
+                val loaded = ggufEngine.loadModel(ModelRegistry.findById("cubex-nano-0.5b-gguf"))
+                if (loaded.isSuccess) {
+                    settingsStore.update {
+                        it.copy(
+                            selectedModelId = "cubex-nano-0.5b-gguf",
+                            previewSimulatorEnabled = false,
+                        )
+                    }
+                    _modelInstallState.value = ModelInstallState(
+                        progress = 1f,
+                        message = "CubeX Nano is ready · offline",
+                        ready = true,
+                    )
+                } else {
+                    _modelInstallState.value = ModelInstallState(
+                        progress = 1f,
+                        message = loaded.exceptionOrNull()?.message ?: "Could not load CubeX Nano.",
+                    )
+                }
+            } else {
+                _modelInstallState.value = ModelInstallState(
+                    message = "Install CubeX Nano in Model Manager to start real chat.",
+                )
+            }
+        }
+    }
+
     val settings: StateFlow<CubeXSettings> = settingsStore.settingsFlow.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
