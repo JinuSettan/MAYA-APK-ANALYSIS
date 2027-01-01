@@ -93,7 +93,7 @@ fun ChatMessageBubble(
                         message.status == "complete" -> CubeLoaderState.COMPLETED
                         else -> CubeLoaderState.IDLE
                     },
-                    speedMultiplier = cubeSpeed,
+                    speedMultiplier = (cubeSpeed * 1.7f).coerceIn(1.4f, 2.0f),
                     interactive = false,
                 )
             }
@@ -275,7 +275,6 @@ fun GlassMessageComposer(
     text: String,
     stagedAttachment: StagedAttachment?,
     isStreaming: Boolean,
-    previewModeActive: Boolean,
     onTextChange: (String) -> Unit,
     onAttachClick: () -> Unit,
     onClearAttachment: () -> Unit,
