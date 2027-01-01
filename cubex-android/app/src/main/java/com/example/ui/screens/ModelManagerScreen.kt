@@ -1,10 +1,5 @@
 package com.example.ui.screens
 
-import android.app.DownloadManager
-import android.content.Context
-import android.net.Uri
-import android.os.Environment
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +34,7 @@ import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -52,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +57,7 @@ import com.example.core.inference.AiEngineType
 import com.example.core.inference.AiModelSpec
 import com.example.core.inference.ConnectionStatus
 import com.example.core.preferences.CubeXSettings
+import com.example.ui.state.ModelInstallState
 import com.example.ui.components.GlassDivider
 import com.example.ui.components.GlassSectionHeader
 import com.example.ui.components.LiquidGlassSurface
@@ -78,11 +74,12 @@ fun ModelManagerScreen(
     onSelectModel: (String) -> Unit,
     onTogglePreviewSimulator: (Boolean) -> Unit,
     onUpdateCustomProvider: (endpoint: String, modelName: String) -> Unit,
+    installState: ModelInstallState,
+    onInstallCubeXModel: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val glass = LocalLiquidGlass.current
-    val context = LocalContext.current
     var expandedId by remember { mutableStateOf<String?>(models.firstOrNull()?.id) }
 
     Column(
@@ -332,16 +329,16 @@ fun ModelManagerScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(14.dp),
                                             elevated = true,
-                                            onClick = { enqueueCubeXModelDownload(context) },
+                                            onClick = onInstallCubeXModel,
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                                         ) {
                                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                                                 Icon(imageVector = Icons.Rounded.CloudQueue, contentDescription = null, tint = glass.accent.bright, modifier = Modifier.size(18.dp))
                                                 Spacer(modifier = Modifier.width(8.dp))
-                                                Text(text = "Download CubeX Nano · 469 MiB", style = MaterialTheme.typography.labelLarge, color = glass.textPrimary)
+                                                Text(text = when { installState.busy -> "Installing CubeX Nano…"; installState.ready -> "CubeX Nano · Ready"; installState.progress >= 1f -> "Load CubeX Nano"; else -> "Install CubeX Nano · 469 MiB" }, style = MaterialTheme.typography.labelLarge, color = glass.textPrimary)
                                             }
                                         }
-                                        Text(text = "Downloads the GGUF into Downloads. Live inference still requires the native llama.cpp runtime.", style = MaterialTheme.typography.labelSmall, color = glass.textTertiary)
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Text(text = installState.message, style = MaterialTheme.typography.labelSmall, color = if (installState.ready) glass.accent.bright else glass.textTertiary); if (installState.busy) LinearProgressIndicator(progress = { installState.progress }, modifier = Modifier.fillMaxWidth()) }
                                     }
                                     if (model.requiresApiKey) {
                                         Spacer(modifier = Modifier.height(4.dp))
@@ -431,17 +428,3 @@ private fun SpecRow(label: String, value: String) {
     }
 }
 
-private fun enqueueCubeXModelDownload(context: Context) {
-    val url = "https://media.githubusercontent.com/media/JinuSettan/MAYA-APK-ANALYSIS/main/models/ABCD_CubeXnano1.0-0.5b_v1.gguf"
-    val request = DownloadManager.Request(Uri.parse(url))
-        .setTitle("CubeX Nano 1.0 · 0.5B")
-        .setDescription("Downloading GGUF model · 469 MiB")
-        .setMimeType("application/octet-stream")
-        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-        .setAllowedOverMetered(true)
-        .setAllowedOverRoaming(false)
-        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "ABCD_CubeXnano1.0-0.5b_v1.gguf")
-    val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-    manager.enqueue(request)
-    Toast.makeText(context, "CubeX Nano download started. Check Downloads for progress.", Toast.LENGTH_LONG).show()
-}
