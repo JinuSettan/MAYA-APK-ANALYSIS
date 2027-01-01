@@ -20,7 +20,7 @@ private val Context.cubeXDataStore: DataStore<Preferences> by preferencesDataSto
 
 data class CubeXSettings(
     val selectedModelId: String = "cubex-nano-0.5b-gguf",
-    val previewSimulatorEnabled: Boolean = true,
+    val previewSimulatorEnabled: Boolean = false,
     val systemPrompt: String = "You are CubeX AI by CubeX Labs Inc. Respond with clarity, precision, and structured reasoning.",
     val temperature: Float = 0.7f,
     val maxTokens: Int = 1024,
@@ -70,7 +70,7 @@ class SettingsDataStore(private val context: Context) {
 
         CubeXSettings(
             selectedModelId = prefs[Keys.SELECTED_MODEL] ?: "cubex-nano-0.5b-gguf",
-            previewSimulatorEnabled = prefs[Keys.PREVIEW_SIMULATOR] ?: true,
+            previewSimulatorEnabled = prefs[Keys.PREVIEW_SIMULATOR] ?: false,
             systemPrompt = prefs[Keys.SYSTEM_PROMPT]
                 ?: CubeXSettings().systemPrompt,
             temperature = prefs[Keys.TEMPERATURE] ?: 0.7f,
