@@ -101,19 +101,19 @@ fun CubeXTheme(
 
     val tokens = if (isDark) {
         val baseBackdrop = if (appearanceMode == AppearanceMode.MIDNIGHT_GLASS) {
-            MidnightBackdrop
+            Color.Black
         } else {
-            ObsidianVoid
+            Color.Black
         }
         val baseFill = if (appearanceMode == AppearanceMode.MIDNIGHT_GLASS) {
-            Color(0xFF0A1D42).copy(alpha = 0.34f * clampedIntensity + 0.12f)
+            Color(0xFF111214)
         } else {
-            Color(0xFF07142C).copy(alpha = 0.40f * clampedIntensity + 0.10f)
+            Color(0xFF101113)
         }
         val baseStrong = if (appearanceMode == AppearanceMode.MIDNIGHT_GLASS) {
-            Color(0xFF0D2754).copy(alpha = 0.50f * clampedIntensity + 0.18f)
+            Color(0xFF191A1D)
         } else {
-            Color(0xFF0A1C3B).copy(alpha = 0.58f * clampedIntensity + 0.16f)
+            Color(0xFF191A1D)
         }
         LiquidGlassTokens(
             isDark = true,
@@ -122,17 +122,17 @@ fun CubeXTheme(
             backdrop = baseBackdrop,
             glassFill = baseFill,
             glassFillStrong = baseStrong,
-            glassBorderTop = accentPreset.bright.copy(alpha = 0.34f * clampedIntensity + 0.08f),
-            glassBorderBottom = accentPreset.primary.copy(alpha = 0.18f * clampedIntensity),
-            specularSheen = Color(0xFFB6F4FF).copy(alpha = 0.10f * clampedIntensity),
-            refractionCyan = CrystalCyan.copy(alpha = 0.24f * clampedIntensity),
-            accentGlow = accentPreset.primary.copy(alpha = 0.26f),
+            glassBorderTop = Color(0xFF34363A),
+            glassBorderBottom = Color(0xFF25272B),
+            specularSheen = Color(0xFFB8BBC2).copy(alpha = 0.035f * clampedIntensity),
+            refractionCyan = Color(0xFF9EDFFF),
+            accentGlow = Color.Transparent,
             textPrimary = TextPrimaryDark,
             textSecondary = TextSecondaryDark,
             textTertiary = TextTertiaryDark,
-            divider = accentPreset.bright.copy(alpha = 0.11f),
-            userBubbleFill = accentPreset.primary.copy(alpha = 0.19f),
-            userBubbleBorder = accentPreset.bright.copy(alpha = 0.52f * clampedIntensity),
+            divider = Color(0xFF25272B),
+            userBubbleFill = Color(0xFF1C1D20),
+            userBubbleBorder = Color(0xFF34363A),
             glassIntensity = clampedIntensity,
             ambientGlowEnabled = ambientGlowEnabled,
             reduceMotion = reduceMotion,
