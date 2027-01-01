@@ -118,7 +118,7 @@ fun CubeXTheme(
         LiquidGlassTokens(
             isDark = true,
             mode = appearanceMode,
-            accent = accentPreset,
+            accent = AccentPreset.SILVER_FROST,
             backdrop = baseBackdrop,
             glassFill = baseFill,
             glassFillStrong = baseStrong,
@@ -164,11 +164,11 @@ fun CubeXTheme(
 
     val colorScheme = if (isDark) {
         darkColorScheme(
-            primary = accentPreset.primary,
+            primary = tokens.accent.primary,
             onPrimary = ObsidianVoid,
-            primaryContainer = accentPreset.deep.copy(alpha = 0.60f),
-            onPrimaryContainer = accentPreset.bright,
-            secondary = accentPreset.bright,
+            primaryContainer = tokens.accent.deep.copy(alpha = 0.60f),
+            onPrimaryContainer = tokens.accent.bright,
+            secondary = tokens.accent.bright,
             onSecondary = ObsidianVoid,
             background = tokens.backdrop,
             onBackground = tokens.textPrimary,
@@ -176,7 +176,7 @@ fun CubeXTheme(
             onSurface = tokens.textPrimary,
             surfaceVariant = ObsidianElevated,
             onSurfaceVariant = tokens.textSecondary,
-            outline = tokens.glassBorderTop,
+            outline = Color(0xFF34363A),
             outlineVariant = tokens.divider,
             error = StatusError,
             onError = Color.White,
