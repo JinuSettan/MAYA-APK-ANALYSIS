@@ -71,10 +71,12 @@ class MainActivity : ComponentActivity() {
             )
 
             CubeXTheme(
-                appearanceMode = settings.appearanceMode,
-                accentPreset = settings.accentPreset,
+                // Claude-inspired monochrome shell: pure black, neutral controls,
+                // with light-cyan reserved for assistant response text.
+                appearanceMode = AppearanceMode.VOID_BLACK,
+                accentPreset = com.example.ui.theme.AccentPreset.SILVER_FROST,
                 glassIntensity = settings.glassIntensity,
-                ambientGlowEnabled = settings.ambientGlowEnabled,
+                ambientGlowEnabled = false,
                 reduceMotion = settings.reduceMotion,
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
