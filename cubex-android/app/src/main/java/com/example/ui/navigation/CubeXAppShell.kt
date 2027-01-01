@@ -98,6 +98,7 @@ fun CubeXAppShell(viewModel: CubeXViewModel) {
     val cubeState by viewModel.cubeState.collectAsStateWithLifecycle()
     val historyQuery by viewModel.historySearchQuery.collectAsStateWithLifecycle()
     val activeConversationId by viewModel.activeConversationId.collectAsStateWithLifecycle()
+    val modelInstallState by viewModel.modelInstallState.collectAsStateWithLifecycle()
 
     var currentDestination by rememberSaveable { mutableStateOf(CubeXDestination.CHAT) }
     var activeToast by remember { mutableStateOf<String?>(null) }
@@ -194,6 +195,8 @@ fun CubeXAppShell(viewModel: CubeXViewModel) {
                             onTogglePreviewSimulator = { enabled ->
                                 viewModel.updateSettings { it.copy(previewSimulatorEnabled = enabled) }
                             },
+                            installState = modelInstallState,
+                            onInstallCubeXModel = viewModel::installCubeXModel,
                             onUpdateCustomProvider = { endpoint, modelName ->
                                 viewModel.updateSettings {
                                     it.copy(
