@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.getBottom
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,6 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -103,6 +108,9 @@ fun ChatScreen(
 ) {
     val glass = LocalLiquidGlass.current
     val context = LocalContext.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.getBottom(density)
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
     val listState = rememberLazyListState()
@@ -134,7 +142,7 @@ fun ChatScreen(
     val voiceUnavailableMsg = stringResource(R.string.voice_unavailable)
     val copiedMsg = stringResource(R.string.copied_to_clipboard)
 
-    LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length) {
+    LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length, imeBottom) {
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.lastIndex)
         }
@@ -366,7 +374,10 @@ fun ChatScreen(
                     onToast(voiceUnavailableMsg)
                 }
             },
-            onSendClick = { onSendPrompt(null) },
+            onSendClick = {
+                keyboardController?.hide()
+                onSendPrompt(null)
+            },
             onStopClick = onStopStreaming,
             modifier = Modifier.widthIn(max = 760.dp),
         )
