@@ -351,7 +351,6 @@ fun ChatScreen(
             text = composerText,
             stagedAttachment = stagedAttachment,
             isStreaming = isStreaming,
-            previewModeActive = settings.previewSimulatorEnabled,
             onTextChange = onComposerChange,
             onAttachClick = {
                 photoPickerLauncher.launch(
