@@ -200,7 +200,7 @@ fun ModelManagerScreen(
                 items(models, key = { it.id }) { model ->
                     val isSelected = model.id == settings.selectedModelId
                     val isExpanded = expandedId == model.id
-                    val statusColor = when (model.status) {
+                    val statusColor = if (model.engineType == AiEngineType.LOCAL_GGUF && installState.ready) glass.accent.primary else when (model.status) {
                         ConnectionStatus.INTEGRATION_PLACEHOLDER -> StatusPreview
                         ConnectionStatus.COMING_SOON -> StatusWarning
                         ConnectionStatus.NOT_CONNECTED -> StatusOffline
@@ -264,7 +264,7 @@ fun ModelManagerScreen(
                                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                                         ) {
                                             Text(
-                                                text = model.status.badgeLabel,
+                                                text = if (model.engineType == AiEngineType.LOCAL_GGUF && installState.ready) ConnectionStatus.CONNECTED.badgeLabel else model.status.badgeLabel,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = statusColor,
                                             )
@@ -329,7 +329,7 @@ fun ModelManagerScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(14.dp),
                                             elevated = true,
-                                            onClick = onInstallCubeXModel,
+                                            onClick = { if (!installState.ready) onInstallCubeXModel() },
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                                         ) {
                                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -338,7 +338,7 @@ fun ModelManagerScreen(
                                                 Text(text = when { installState.busy -> "Installing CubeX Nano…"; installState.ready -> "CubeX Nano · Ready"; installState.progress >= 1f -> "Load CubeX Nano"; else -> "Install CubeX Nano · 469 MiB" }, style = MaterialTheme.typography.labelLarge, color = glass.textPrimary)
                                             }
                                         }
-                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Text(text = installState.message, style = MaterialTheme.typography.labelSmall, color = if (installState.ready) glass.accent.bright else glass.textTertiary); if (installState.busy) LinearProgressIndicator(progress = { installState.progress }, modifier = Modifier.fillMaxWidth()) }
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Text(text = installState.message, style = MaterialTheme.typography.labelSmall, color = if (installState.ready) glass.accent.bright else glass.textTertiary); if (installState.busy) LinearProgressIndicator(progress = installState.progress, modifier = Modifier.fillMaxWidth()) }
                                     }
                                     if (model.requiresApiKey) {
                                         Spacer(modifier = Modifier.height(4.dp))
