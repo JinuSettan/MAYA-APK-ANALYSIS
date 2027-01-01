@@ -58,12 +58,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.database.MessageEntity
-import com.example.core.inference.ActivityLogCodec
 import com.example.ui.state.StagedAttachment
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.StatusPreview
-import com.example.ui.theme.StatusWarning
 
 @Composable
 fun ChatMessageBubble(
@@ -84,20 +81,7 @@ fun ChatMessageBubble(
         horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
     ) {
         if (!isUser) {
-            val timelineEntries = androidx.compose.runtime.remember(message.activityLogJson) {
-                ActivityLogCodec.decode(message.activityLogJson)
-            }
-            if (timelineEntries.isNotEmpty() || isStreamingMessage) {
-                ActivityTimelinePanel(
-                    entries = timelineEntries,
-                    isActive = isStreamingMessage,
-                    isSimulatedPreview = message.isSimulatedPreview,
-                    modifier = Modifier
-                        .widthIn(max = 330.dp)
-                        .padding(bottom = 6.dp),
-                )
-            }
-
+            // Keep only the CubeX cube beside assistant replies; no preview/status banner.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(start = 2.dp, bottom = 5.dp),
@@ -113,33 +97,6 @@ fun ChatMessageBubble(
                     speedMultiplier = cubeSpeed,
                     interactive = false,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = message.modelLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = glass.textPrimary,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                val badgeLabel = when {
-                    message.status == "error" -> "Disconnected"
-                    message.status == "stopped" -> "Cancelled"
-                    message.isSimulatedPreview -> stringResource(R.string.badge_preview_stream)
-                    else -> "Live"
-                }
-                val badgeColor = if (message.status == "error" || message.status == "stopped") StatusWarning else StatusPreview
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(badgeColor.copy(alpha = 0.14f))
-                        .border(0.6.dp, badgeColor.copy(alpha = 0.32f), CircleShape)
-                        .padding(horizontal = 7.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = badgeLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = badgeColor,
-                    )
-                }
             }
         }
 
@@ -151,37 +108,32 @@ fun ChatMessageBubble(
 
         Box(
             modifier = Modifier
-                .widthIn(max = 330.dp)
-                .clip(bubbleShape)
-                .background(
-                    brush = if (isUser) {
-                        Brush.linearGradient(
-                            colors = listOf(
-                                glass.userBubbleFill.copy(alpha = (glass.userBubbleFill.alpha + 0.10f).coerceAtMost(0.42f)),
-                                glass.userBubbleFill,
-                            ),
-                        )
+                .widthIn(max = if (isUser) 330.dp else 760.dp)
+                .then(
+                    if (isUser) {
+                        Modifier
+                            .clip(bubbleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        glass.userBubbleFill.copy(alpha = (glass.userBubbleFill.alpha + 0.10f).coerceAtMost(0.42f)),
+                                        glass.userBubbleFill,
+                                    ),
+                                ),
+                            )
+                            .border(
+                                width = 1.dp,
+                                brush = Brush.linearGradient(
+                                    colors = listOf(glass.userBubbleBorder, glass.refractionCyan.copy(alpha = 0.35f)),
+                                ),
+                                shape = bubbleShape,
+                            )
+                            .padding(horizontal = 15.dp, vertical = 12.dp)
                     } else {
-                        Brush.linearGradient(
-                            colors = listOf(
-                                glass.glassFillStrong,
-                                glass.glassFill,
-                            ),
-                        )
+                        // Assistant output is clean text on the chat background, not a card.
+                        Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
                     },
-                )
-                .border(
-                    width = 1.dp,
-                    brush = Brush.linearGradient(
-                        colors = if (isUser) {
-                            listOf(glass.userBubbleBorder, glass.refractionCyan.copy(alpha = 0.35f))
-                        } else {
-                            listOf(glass.glassBorderTop, glass.glassBorderBottom)
-                        },
-                    ),
-                    shape = bubbleShape,
-                )
-                .padding(horizontal = 15.dp, vertical = 12.dp),
+                ),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (message.attachmentLabel != null) {
@@ -219,14 +171,14 @@ fun ChatMessageBubble(
                 } else {
                     val formatted = formatGlassMarkdown(
                         text = message.content + if (isStreamingMessage) " ▎" else "",
-                        primaryColor = glass.textPrimary,
+                        primaryColor = if (isUser) glass.textPrimary else glass.refractionCyan,
                         accentColor = glass.accent.bright,
                         codeBg = glass.accent.primary.copy(alpha = 0.16f),
                     )
                     Text(
                         text = formatted,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = glass.textPrimary,
+                        color = if (isUser) glass.textPrimary else glass.refractionCyan,
                     )
                 }
 
@@ -236,15 +188,8 @@ fun ChatMessageBubble(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        val meta = buildString {
-                            if (message.tokenEstimate > 0) append("${message.tokenEstimate} tokens")
-                            if (message.latencyMs != null && message.latencyMs > 0L) {
-                                if (isNotEmpty()) append(" · ")
-                                append("${message.latencyMs}ms")
-                            }
-                        }
                         Text(
-                            text = meta.ifEmpty { "Local thread" },
+                            text = message.latencyMs?.takeIf { it > 0L }?.let { "${it}ms" }.orEmpty(),
                             style = MaterialTheme.typography.labelSmall,
                             color = glass.textTertiary,
                         )
