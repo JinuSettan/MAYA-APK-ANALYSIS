@@ -53,7 +53,7 @@ Java_com_example_core_inference_NativeLlamaRuntime_nativeLoadModel(
 
     llama_context_params context_params = llama_context_default_params();
     context_params.n_ctx = static_cast<uint32_t>(std::max(512, static_cast<int>(contextSize)));
-    context_params.n_batch = 512;
+    context_params.n_batch = 2048;
     context_params.n_ubatch = 512;
     context_params.n_threads = std::max(2, static_cast<int>(threads));
     context_params.n_threads_batch = std::max(2, static_cast<int>(threads));
