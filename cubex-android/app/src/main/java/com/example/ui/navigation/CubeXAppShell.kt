@@ -106,6 +106,10 @@ fun CubeXAppShell(viewModel: CubeXViewModel) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
+    LaunchedEffect(modelInstallState.ready) {
+        if (modelInstallState.ready) currentDestination = CubeXDestination.CHAT
+    }
+
     LaunchedEffect(Unit) {
         viewModel.toastEvent.collect { msg ->
             activeToast = msg
