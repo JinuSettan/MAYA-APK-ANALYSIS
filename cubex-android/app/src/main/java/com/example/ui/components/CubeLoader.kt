@@ -405,13 +405,13 @@ fun CubeLoader(
                 lastNanos = nanos
 
                 if (!isDragging) {
-                    orbitPhase += dt * 0.92f * effectiveSpeed
+                    orbitPhase += dt * 1.85f * effectiveSpeed
                 }
                 bobPhase += dt * 2.2f * effectiveSpeed
                 glowPulse = (sin(bobPhase * 1.4f) * 0.5f + 0.5f)
 
-                val turnDuration = 0.46f / effectiveSpeed
-                val pauseDuration = 0.14f / effectiveSpeed
+                val turnDuration = 0.28f / effectiveSpeed
+                val pauseDuration = 0.045f / effectiveSpeed
 
                 if (pauseRemaining > 0f) {
                     pauseRemaining -= dt
