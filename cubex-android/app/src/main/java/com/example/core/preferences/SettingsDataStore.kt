@@ -94,7 +94,7 @@ class SettingsDataStore(private val context: Context) {
         context.cubeXDataStore.edit { prefs ->
             val current = CubeXSettings(
                 selectedModelId = prefs[Keys.SELECTED_MODEL] ?: "cubex-nano-0.5b-gguf",
-                previewSimulatorEnabled = prefs[Keys.PREVIEW_SIMULATOR] ?: true,
+                previewSimulatorEnabled = prefs[Keys.PREVIEW_SIMULATOR] ?: false,
                 systemPrompt = prefs[Keys.SYSTEM_PROMPT] ?: CubeXSettings().systemPrompt,
                 temperature = prefs[Keys.TEMPERATURE] ?: 0.7f,
                 maxTokens = prefs[Keys.MAX_TOKENS] ?: 1024,
