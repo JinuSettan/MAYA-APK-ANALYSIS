@@ -53,79 +53,12 @@ fun AmbientCausticBackdrop(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val glass = LocalLiquidGlass.current
-    val previewPainter = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.img_ambient_obsidian_bg_1798735840398)
-    } else {
-        null
-    }
-
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = if (glass.isDark) {
-                        listOf(
-                            glass.backdrop,
-                            Color(0xFF040B1D),
-                            glass.backdrop,
-                        )
-                    } else {
-                        listOf(glass.backdrop, Color(0xFFE2EEFC), glass.backdrop)
-                    },
-                ),
-            ),
-    ) {
-        if (glass.isDark && glass.ambientGlowEnabled) {
-            AsyncImage(
-                model = R.drawable.img_ambient_obsidian_bg_1798735840398,
-                contentDescription = null,
-                placeholder = previewPainter,
-                error = previewPainter,
-                contentScale = ContentScale.Crop,
-                alpha = if (glass.mode.name == "MIDNIGHT_GLASS") 0.50f else 0.30f,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        if (glass.ambientGlowEnabled) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        // Crisp electric-blue atmospheric sheen top-left
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    glass.accent.primary.copy(alpha = if (glass.isDark) 0.16f else 0.11f),
-                                    Color.Transparent,
-                                ),
-                                center = Offset(size.width * 0.12f, size.height * 0.06f),
-                                radius = size.width * 0.85f,
-                            ),
-                            radius = size.width * 0.85f,
-                            center = Offset(size.width * 0.12f, size.height * 0.06f),
-                        )
-                        // Controlled ice-cyan secondary refraction bottom-right
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    glass.accent.bright.copy(alpha = if (glass.isDark) 0.09f else 0.07f),
-                                    Color.Transparent,
-                                ),
-                                center = Offset(size.width * 0.90f, size.height * 0.90f),
-                                radius = size.width * 0.72f,
-                            ),
-                            radius = size.width * 0.72f,
-                            center = Offset(size.width * 0.90f, size.height * 0.90f),
-                        )
-                    },
-            )
-        }
-
-        content()
-    }
+            .background(Color.Black),
+        content = content,
+    )
 }
 
 /**
