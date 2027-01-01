@@ -170,14 +170,14 @@ fun ChatMessageBubble(
                 } else {
                     val formatted = formatGlassMarkdown(
                         text = message.content + if (isStreamingMessage) " ▎" else "",
-                        primaryColor = if (isUser) glass.textPrimary else glass.refractionCyan,
+                        primaryColor = if (isUser) glass.textPrimary else Color(0xFF9EDFFF),
                         accentColor = glass.accent.bright,
                         codeBg = glass.accent.primary.copy(alpha = 0.16f),
                     )
                     Text(
                         text = formatted,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = if (isUser) glass.textPrimary else glass.refractionCyan,
+                        color = if (isUser) glass.textPrimary else Color(0xFF9EDFFF),
                     )
                 }
 
@@ -461,17 +461,6 @@ fun GlassMessageComposer(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = if (previewModeActive) {
-                stringResource(R.string.composer_preview_notice)
-            } else {
-                "Direct Engine Mode · No live model connected"
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = glass.textTertiary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+
     }
 }
